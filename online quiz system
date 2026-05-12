@@ -1,0 +1,303 @@
+package onlinequizsystemm;
+
+import java.util.*;
+
+// ================= 1. USER MODULE =================
+abstract class User {
+    String name;
+    String id;
+    String password;
+
+    User(String name, String id, String password) {
+        this.name = name;
+        this.id = id;
+        this.password = password;
+    }
+
+    abstract void showRole();
+
+    void showProfile() {
+        System.out.println("\n--- USER PROFILE ---");
+        System.out.println("Name: " + name);
+        System.out.println("ID  : " + id);
+    }
+}
+
+class Student extends User {
+
+    Student(String name, String id, String password) {
+        super(name, id, password);
+    }
+
+    @Override
+    void showRole() {
+        System.out.println("Role: Student");
+    }
+}
+
+// ================= 2. QUESTION MODULE =================
+class Question {
+
+    String text;
+    String[] options;
+    int correct;
+
+    Question(String text, String[] options, int correct) {
+        this.text = text;
+        this.options = options;
+        this.correct = correct;
+    }
+
+    void display() {
+        System.out.println("\n" + text);
+
+        for (int i = 0; i < options.length; i++) {
+            System.out.println((i + 1) + ". " + options[i]);
+        }
+    }
+
+    boolean check(int ans) {
+        return ans == correct;
+    }
+}
+
+// ================= 3. QUIZ MODULE =================
+class Quiz {
+
+    String title;
+    String instructor;
+    List<Question> questions = new ArrayList<>();
+
+    Quiz(String title, String instructor) {
+        this.title = title;
+        this.instructor = instructor;
+    }
+
+    void startQuiz() {
+        System.out.println("\n===== QUIZ STARTED =====");
+    }
+
+    void submitQuiz() {
+        System.out.println("Quiz Submitted Successfully");
+    }
+}
+
+// ================= 4. RESULT MODULE =================
+class Result {
+
+    Student student;
+    Quiz quiz;
+    List<Integer> answers;
+    int score;
+
+    Result(Student student, Quiz quiz, List<Integer> answers) {
+        this.student = student;
+        this.quiz = quiz;
+        this.answers = answers;
+    }
+
+    void calculate() {
+        score = 0;
+
+        for (int i = 0; i < quiz.questions.size(); i++) {
+            if (quiz.questions.get(i).check(answers.get(i))) {
+                score++;
+            }
+        }
+    }
+
+    double percent() {
+        return (score * 100.0) / quiz.questions.size();
+    }
+
+    String grade() {
+        double p = percent();
+
+        if (p >= 80) return "A";
+        else if (p >= 60) return "B";
+        else if (p >= 40) return "C";
+        else return "F";
+    }
+
+    void show() {
+        System.out.println("\n===== RESULT MODULE =====");
+        System.out.println("Student: " + student.name);
+        System.out.println("Quiz   : " + quiz.title);
+        System.out.println("Score  : " + score + "/" + quiz.questions.size());
+        System.out.println("Percent: " + percent());
+        System.out.println("Grade  : " + grade());
+    }
+}
+
+// ================= 5. ADMIN MODULE =================
+class Admin {
+
+    String code = "TEACH123";
+
+    boolean verify(String input) {
+        return code.equals(input);
+    }
+}
+
+// ================= MAIN SYSTEM =================
+public class QuizSystemMain {
+
+    static Scanner sc = new Scanner(System.in);
+
+    static Map<String, Student> students = new HashMap<>();
+    static List<Quiz> quizzes = new ArrayList<>();
+    static List<Result> results = new ArrayList<>();
+
+    static Admin admin = new Admin();
+
+    // ================= USER MODULE =================
+    static void register() {
+
+        System.out.print("Name: ");
+        String name = sc.nextLine();
+
+        System.out.print("ID: ");
+        String id = sc.nextLine();
+
+        System.out.print("Password: ");
+        String pass = sc.nextLine();
+
+        students.put(id, new Student(name, id, pass));
+
+        System.out.println("Registered Successfully");
+    }
+
+    static Student login() {
+
+        System.out.print("ID: ");
+        String id = sc.nextLine();
+
+        System.out.print("Password: ");
+        String pass = sc.nextLine();
+
+        if (!students.containsKey(id)) return null;
+
+        Student s = students.get(id);
+
+        if (!s.password.equals(pass)) return null;
+
+        return s;
+    }
+
+    // ================= ADMIN MODULE =================
+    static void createQuiz() {
+
+        System.out.print("Enter Admin Code: ");
+        String code = sc.nextLine();
+
+        if (!admin.verify(code)) {
+            System.out.println("Invalid Admin Code");
+            return;
+        }
+
+        System.out.print("Quiz Title: ");
+        String title = sc.nextLine();
+
+        System.out.print("Instructor: ");
+        String ins = sc.nextLine();
+
+        Quiz quiz = new Quiz(title, ins);
+
+        System.out.print("Number of Questions: ");
+        int n = Integer.parseInt(sc.nextLine());
+
+        for (int i = 0; i < n; i++) {
+
+            System.out.print("Question: ");
+            String q = sc.nextLine();
+
+            String[] opt = new String[4];
+
+            for (int j = 0; j < 4; j++) {
+                System.out.print("Option " + (j + 1) + ": ");
+                opt[j] = sc.nextLine();
+            }
+
+            System.out.print("Correct (1-4): ");
+            int c = Integer.parseInt(sc.nextLine());
+
+            quiz.questions.add(new Question(q, opt, c));
+        }
+
+        quizzes.add(quiz);
+
+        System.out.println("Quiz Created Successfully");
+    }
+
+    // ================= QUIZ MODULE =================
+    static void takeQuiz() {
+
+        Student s = login();
+
+        if (s == null) {
+            System.out.println("Invalid Login");
+            return;
+        }
+
+        s.showProfile();
+        s.showRole();
+
+        if (quizzes.isEmpty()) {
+            System.out.println("No Quiz Available");
+            return;
+        }
+
+        for (int i = 0; i < quizzes.size(); i++) {
+            System.out.println((i + 1) + ". " + quizzes.get(i).title);
+        }
+
+        System.out.print("Select Quiz: ");
+        int index = Integer.parseInt(sc.nextLine()) - 1;
+
+        Quiz quiz = quizzes.get(index);
+
+        quiz.startQuiz();
+
+        List<Integer> ans = new ArrayList<>();
+
+        for (Question q : quiz.questions) {
+            q.display();
+            System.out.print("Answer: ");
+            ans.add(Integer.parseInt(sc.nextLine()));
+        }
+
+        quiz.submitQuiz();
+
+        Result r = new Result(s, quiz, ans);
+        r.calculate();
+        r.show();
+
+        results.add(r);
+    }
+
+    // ================= MAIN =================
+    public static void main(String[] args) {
+
+        while (true) {
+
+            System.out.println("\n===== QUIZ SYSTEM =====");
+            System.out.println("1. Register");
+            System.out.println("2. Create Quiz");
+            System.out.println("3. Take Quiz");
+            System.out.println("4. Exit");
+
+            System.out.print("Choice: ");
+            int ch = Integer.parseInt(sc.nextLine());
+
+            switch (ch) {
+
+                case 1 -> register();
+                case 2 -> createQuiz();
+                case 3 -> takeQuiz();
+                case 4 -> System.exit(0);
+
+                default -> System.out.println("Invalid Choice");
+            }
+        }
+    }
+}
